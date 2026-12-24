@@ -21,6 +21,8 @@
 .chart .lb { fill: #a3251b; font-weight: 600; text-anchor: middle; }
 .chart .pl { fill: #17246b; font-weight: 600; text-anchor: middle; }
 .sheet .dasha { margin-top: 6mm; }
+.sheet .right { display: flex; flex-direction: column; justify-content: space-between; gap: 4mm; min-width: 0; }
+.sheet .photo img { display: block; width: 35mm; height: 45mm; margin-left: auto; object-fit: cover; object-position: 50% 25%; border: .5mm solid #b03a22; border-radius: 2mm; }
 .sheet p { white-space: pre-wrap; }
 .sheet .remedy { padding: 9mm 10mm; flex: 1; }
 .sheet .remedy p { margin-top: 1mm; }

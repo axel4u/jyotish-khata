@@ -34,6 +34,8 @@
       <button id="undoBtn" class="quiet" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></svg><span class="word">Undo</span> <span lang="bn" class="opt">ফেরাও</span></button>
       <button id="newBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New <span class="word">form</span> <span lang="bn" class="opt">নতুন</span></button>
     </div>
+    <button type="button" id="photoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2.5h5L16 8h4v11H4zM15.5 13.200a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/></svg><span lang="bn">ছবি</span><img id="photoImg" alt="" hidden></button>
+    <input id="photoFile" type="file" accept="image/*" hidden><input id="photoCamera" type="file" accept="image/*" capture="environment" hidden>
     <form id="form" autocomplete="off" novalidate></form>
   </div>
 
@@ -68,7 +70,7 @@
   <div class="head">
     <h2>Records <span lang="bn">খাতা</span></h2><p id="count"></p>
     <button id="backupBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>Download backup</button>
-    <label class="btn" tabindex="0" role="button" id="restoreLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9 12 4.5 16.5 9M5 20h14"/></svg>Add from backup<input id="restore" type="file" accept=".json,application/json" hidden></label>
+    <label class="btn" tabindex="0" role="button" id="restoreLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9 12 4.5 16.5 9M5 20h14"/></svg>Add from backup<input id="restore" type="file" accept=".json,application/json,.jpg" multiple hidden></label>
   </div>
   <button id="installBtn" class="primary" hidden>Put the app on this phone <span lang="bn">ফোনে রাখুন</span></button>
   <div class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="Search name, place or date" aria-label="Search records"></div>
@@ -85,9 +87,17 @@
   <form method="dialog" class="actions"><button>Close</button><button type="button" id="showBtn">Show in folder</button><button type="button" id="shareBtn" class="primary">Share <span lang="bn">পাঠান</span></button></form>
 </dialog>
 
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+  <h2 id="photoTitle">Client photo <span lang="bn">ছবি</span></h2>
+  <img id="photoBig" alt="Client photo" hidden>
+  <div class="actions"><button id="cameraBtn" class="primary">Take a photo <span lang="bn">ছবি তুলুন</span></button><button id="choosePhoto">Upload a photo <span lang="bn">বাছুন</span></button><button id="removePhoto">Remove</button></div>
+  <p id="photoNote" role="status"></p>
+  <form method="dialog" class="actions"><button>Close</button></form>
+</dialog>
+
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
   <h2 id="deleteTitle"></h2>
-  <p>The record is removed from this device and this cannot be undone. PDF copies already made stay in the folder.</p>
+  <p>The record is removed from this device and this cannot be undone. PDF copies and backups already made stay where they are.</p>
   <form method="dialog" class="actions"><button value="">Keep it</button><button value="yes" class="danger">Delete record</button></form>
 </dialog>
 

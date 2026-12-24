@@ -12,6 +12,22 @@ function store(key, value) {
   catch { say('This device could not save the form. Its storage is full or blocked. Print now, then download a backup.', true); return false; }
 }
 const records = () => load('records', []);
+// Photos are too big for localStorage. A record holds only its photo's key.
+const db = new Promise((done, fail) => {
+  const r = indexedDB.open('khata', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('photos');
+  r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
+});
+db.catch(() => {}); // reported when a photo is used
+const photos = async (mode, act) => { const t = (await db).transaction('photos', mode), r = act(t.objectStore('photos'));
+  return new Promise((done, fail) => { t.oncomplete = () => done(r.result); t.onerror = t.onabort = () => fail(t.error); }); };
+const getPhoto = key => photos('readonly', s => s.get(key)), putPhoto = (key, blob) => photos('readwrite', s => s.put(blob, key));
+const isKey = k => typeof k === 'string' && /^[0-9a-f-]{36}$/.test(k);
+const urls = new Map();
+async function photoUrl(key) {
+  if (!urls.has(key)) { const blob = await getPhoto(key).catch(() => null); if (!blob) return ''; urls.set(key, URL.createObjectURL(blob)); }
+  return urls.get(key);
+}
 function blank() {
   const d = new Date();
   return { id: crypto.randomUUID(), updated: 0, bad: {}, f: { visit: `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}` } };
@@ -107,6 +123,7 @@ hero.innerHTML = `<div class="who"><p id="chips" lang="bn"></p></div><svg id="zo
   ${Array.from({ length: 27 }, (_, i) => `<path class="thin" d="M${polar(60, i * 40 / 3)}L${polar(66, i * 40 / 3)}"/>`).join('')}</g>
   <g class="sun"><circle cx="120" cy="120" r="19"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${polar(26, i * 30)}L${polar(i % 2 ? 33 : 41, i * 30)}"/>`).join('')}</g></svg>`;
 hero.firstElementChild.prepend(input.name.parentNode);
+hero.prepend($('photoBtn'));
 $('form').prepend(hero);
 for (const g of hero.querySelectorAll('.sign')) {
   const pick = () => choosePick('rashi', RASHIS[g.dataset.sign].bn);
@@ -149,6 +166,67 @@ function choosePick(key, text) {
   say(`${FIELD[key].bn}: ${text}`);
   setActive(FIELDS.slice(at(key) + 1).find(f => !rec.f[f.key])?.key ?? key, false);
 }
+/* ---------- client photo ---------- */
+const touch = matchMedia('(pointer: coarse)').matches;
+$('cameraBtn').hidden = !touch;
+$('choosePhoto').firstChild.data = touch ? 'Choose from gallery ' : 'Upload a photo ';
+$('photoBtn').onclick = () => {
+  if (!rec.photo && !touch) return $('photoFile').click();
+  $('photoNote').textContent = '';
+  $('photoDialog').showModal();
+};
+$('cameraBtn').onclick = () => $('photoCamera').click();
+$('choosePhoto').onclick = () => $('photoFile').click();
+$('removePhoto').onclick = () => { remember(); delete rec.photo; changed(); $('photoDialog').close(); say('Photo removed. Press Undo to bring it back.'); };
+$('photoFile').onchange = $('photoCamera').onchange = async e => {
+  const file = e.target.files[0], id = rec.id;
+  e.target.value = '';
+  if (!file) return;
+  const fail = text => { $('photoNote').textContent = text; say(text, true); };
+  let blob;
+  try { blob = await shrink(file); } catch { return fail('That file could not be opened as a photo. Use a JPG or PNG picture.'); }
+  const key = crypto.randomUUID();
+  try { await putPhoto(key, blob); } catch { return fail('This device could not keep the photo. Its storage is full or blocked.'); }
+  if (rec.id !== id) return; // another client was opened meanwhile
+  remember();
+  rec.photo = key;
+  changed();
+  $('photoDialog').close();
+  say('Photo added. ছবি যোগ হয়েছে।');
+};
+/** Phone photos are several MB; this keeps about 60 KB, enough to know the face. */
+async function shrink(file) {
+  const pic = await createImageBitmap(file), k = Math.min(1, 640 / Math.max(pic.width, pic.height));
+  const c = el('canvas', { width: Math.max(1, Math.round(pic.width * k)), height: Math.max(1, Math.round(pic.height * k)) }), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(pic, 0, 0, c.width, c.height);
+  return new Promise((done, bad) => c.toBlob(b => b ? done(b) : bad(), 'image/jpeg', .82));
+}
+async function drawPhoto() {
+  const key = rec.photo, url = key ? await photoUrl(key) : '';
+  if (rec.photo !== key) return;
+  $('photoBtn').classList.toggle('has', !!url);
+  $('photoBtn').setAttribute('aria-label', url ? 'Client photo. Open to change it.' : 'Add client photo');
+  for (const img of [$('photoImg'), $('photoBig')]) { img.hidden = !url; if (url) img.src = url; }
+  $('removePhoto').hidden = !key;
+  // The page carries the photo inside itself, because the PDF is made from the page alone.
+  if ($('photoOut').dataset.photo === (url && key)) return;
+  const data = url ? await toData(await getPhoto(key)) : '';
+  if (rec.photo !== key) return;
+  $('photoOut').dataset.photo = url && key;
+  const img = data && el('img', { src: data, alt: '' });
+  $('photoOut').replaceChildren(...(img ? [img] : []));
+  await (img && img.decode().catch(() => {}));
+}
+/** Drops photos no record uses any more. Runs only at start, so Undo can still bring one back. */
+async function tidyPhotos() {
+  const used = new Set([rec, ...records()].map(r => r.photo));
+  for (const key of await photos('readonly', s => s.getAllKeys())) if (!used.has(key)) await photos('readwrite', s => s.delete(key));
+}
+const toData = blob => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = fail; r.readAsDataURL(blob); });
+/** The records with their photos inside, as one file that can move to another device. */
+const fullBackup = () => Promise.all(records().map(async r => { const blob = r.photo && await getPhoto(r.photo).catch(() => null); return blob ? { ...r, photoData: await toData(blob) } : r; }));
+
 function ink(key) {
   const box = input[key].parentNode;
   box.classList.remove('filled'); void box.offsetWidth; box.classList.add('filled');
@@ -214,6 +292,7 @@ function show() {
     h.setAttribute('aria-label', `${FIELD[k].en}: ${rec.f[k] || 'empty'}`);
   }
   drawHero();
+  drawPhoto();
   drawSheet();
 }
 
@@ -233,7 +312,7 @@ $('sheet').innerHTML = `
 <div class="facts"></div>
 <div class="mid">
   ${CHART}
-  <div><div data-key="visit"><b>তারিখ : </b><span id="visitOut"></span></div><div class="dasha" data-key="dasha"><b>বর্তমান সময়ে দশা</b><p id="dashaOut"></p></div></div>
+  <div class="right"><div><div data-key="visit"><b>তারিখ : </b><span id="visitOut"></span></div><div class="dasha" data-key="dasha"><b>বর্তমান সময়ে দশা</b><p id="dashaOut"></p></div></div><div class="photo" id="photoOut"></div></div>
 </div>
 <div class="remedy" id="remedyOut" data-key="remedy"></div>
 <div class="foot">বিঃদ্রঃ - জাতক / জাতিকার সম্পূর্ণ আগ্রহে গ্রহের প্রতিকার করা প্রদেয় রত্নাদি ও অন্যান্য কোন ভাবেই ফেরৎ যোগ্য নহে।</div>`;
@@ -274,16 +353,16 @@ function drawSheet() {
 }
 
 /* ---------- save, print, new ---------- */
-const filled = () => FIELDS.some(f => f.key !== 'visit' && rec.f[f.key]);
+const filled = () => !!rec.photo || FIELDS.some(f => f.key !== 'visit' && rec.f[f.key]);
 function save() {
   if (!rec.dirty) return true;
-  const next = { id: rec.id, updated: Date.now(), bad: rec.bad, f: rec.f };
+  const next = { id: rec.id, updated: Date.now(), bad: rec.bad, f: rec.f, ...(rec.photo && { photo: rec.photo }) };
   if (!store('records', [next, ...records().filter(r => r.id !== rec.id)])) return false;
   rec = next;
   store('draft', rec);
   show();
   listRecent();
-  autoBackup();
+  autoBackup(rec.photo);
   return true;
 }
 function needName() {
@@ -293,7 +372,7 @@ function needName() {
   return true;
 }
 async function printForm() {
-  if (needName()) return;
+  if (printing || needName()) return;
   stopListening();
   const saved = save();
   const checks = [saved ? '' : 'Not saved on this device.'];
@@ -301,8 +380,9 @@ async function printForm() {
   if (list(f => rec.bad[f.key])) checks.push(`Check on the page: ${list(f => rec.bad[f.key])}.`);
   if (list(f => inEnglish(f.key, rec.f[f.key]))) checks.push(`Printed in English letters: ${list(f => inEnglish(f.key, rec.f[f.key]))}.`);
   const tell = (text, error) => say([text, ...checks].filter(Boolean).join(' '), error || !saved);
+  await drawPhoto();
   if (!onDesktop) { tell('Choose a printer in the window that opens.'); return setTimeout(() => window.print(), 100); }
-  if (printing) return;
+  if (printing) return; // a second press while the photo loaded
   printing = $('printBtn').disabled = true;
   tell('Printing…');
   try {
@@ -336,7 +416,9 @@ async function sendPdf() {
   if (needName() || printing) return;
   stopListening();
   save();
+  await drawPhoto();
   if (!onDesktop) { say('In the window that opens, choose “Save as PDF”, then share that file.'); return setTimeout(() => window.print(), 100); }
+  if (printing) return;
   printing = $('pdfBtn').disabled = true;
   say('Making the PDF…');
   try {
@@ -374,9 +456,14 @@ async function listPrinters() {
   $('printer').value = chosen;
   $('printerBox').hidden = false;
 }
-async function autoBackup() {
+async function autoBackup(...keys) {
   if (!onDesktop) return backupAge();
-  const ok = await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(records()) }).then(r => r.ok, () => false);
+  let kept = true;
+  for (const key of keys.filter(Boolean)) {
+    const blob = await getPhoto(key).catch(() => null);
+    if (blob) kept = await fetch('photo?key=' + key, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob }).then(r => r.ok, () => false) && kept;
+  }
+  const ok = kept & await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(records()) }).then(r => r.ok, () => false);
   $('backupState').textContent = ok ? 'Backed up automatically in Documents, Jyotish Khata PDF, Backup.' : 'Automatic backup failed. Press Download backup to keep a copy.';
 }
 // A phone cannot write backups by itself, so say how old the last one is.
@@ -409,7 +496,11 @@ function view(name) {
   for (const [tab, on] of [['tabForm', form], ['tabRecords', !form]]) on ? $(tab).setAttribute('aria-current', 'page') : $(tab).removeAttribute('aria-current');
   if (!form) { stopListening(); listRecords(); backupAge(); }
 }
-const face = r => el('span', { className: 'face', lang: 'bn', ariaHidden: 'true', textContent: [...new Intl.Segmenter('bn').segment(r.f.name || '?')][0].segment });
+function face(r) {
+  const n = el('span', { className: 'face', lang: 'bn', ariaHidden: 'true', textContent: [...new Intl.Segmenter('bn').segment(r.f.name || '?')][0].segment });
+  if (r.photo) photoUrl(r.photo).then(src => { if (src) n.replaceChildren(el('img', { src, alt: '' })); });
+  return n;
+}
 const newest = list => list.sort((a, b) => b.updated - a.updated);
 function listRecent() {
   $('recent').replaceChildren(...newest(records()).slice(0, 12).map(r => {
@@ -454,8 +545,8 @@ function erase(r) {
   listRecords();
   listRecent();
 }
-$('backupBtn').onclick = () => {
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(records())], { type: 'application/json' })), download: `jyotish-khata-${new Date().toISOString().slice(0, 10)}.json` });
+$('backupBtn').onclick = async () => {
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(await fullBackup())], { type: 'application/json' })), download: `jyotish-khata-${new Date().toISOString().slice(0, 10)}.json` });
   a.click();
   store('backedUp', Date.now());
   backupAge();
@@ -463,23 +554,34 @@ $('backupBtn').onclick = () => {
 };
 $('restoreLabel').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('restore').click(); } };
 $('restore').onchange = async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const files = [...e.target.files], fresh = [];
+  if (!files.length) return;
+  const tell = text => { $('backupState').textContent = text; };
   try {
-    const list = JSON.parse(await file.text());
-    if (!Array.isArray(list) || !list.every(r => typeof r?.id === 'string' && Number.isFinite(r.updated) && r.f && typeof r.f === 'object')) throw 0;
+    // The automatic backup folder keeps each photo as its own file, "photo <key>.jpg".
+    const pics = files.filter(f => /\.jpg$/i.test(f.name)).map(f => [f.name.match(/^photo ([0-9a-f-]{36})\.jpg$/i)?.[1], f]);
+    const lists = await Promise.all(files.filter(f => !/\.jpg$/i.test(f.name)).map(async f => JSON.parse(await f.text())));
+    if (!pics.every(([key]) => isKey(key)) || !lists.every(l => Array.isArray(l) && l.every(r => typeof r?.id === 'string' && Number.isFinite(r.updated) && r.f && typeof r.f === 'object'))) throw 0;
     const all = new Map(records().map(r => [r.id, r]));
     let count = 0;
-    for (const r of list) {
+    for (const r of lists.flat()) {
+      if (isKey(r.photo) && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.photoData)) pics.push([r.photo, await (await fetch(r.photoData)).blob()]);
       if ((all.get(r.id)?.updated ?? -1) >= r.updated) continue;
       const pick = (from, type) => Object.fromEntries(FIELDS.filter(f => typeof from?.[f.key] === type).map(f => [f.key, from[f.key]]));
-      all.set(r.id, { id: r.id, updated: r.updated, f: pick(r.f, 'string'), bad: pick(r.bad, 'boolean') });
+      all.set(r.id, { id: r.id, updated: r.updated, f: pick(r.f, 'string'), bad: pick(r.bad, 'boolean'), ...(isKey(r.photo) && { photo: r.photo }) });
       count++;
     }
-    if (store('records', [...all.values()])) $('backupState').textContent = `${count} new or newer ${count === 1 ? 'record' : 'records'} added.`;
+    const used = new Set([...all.values()].map(r => r.photo));
+    let lost = false;
+    for (const [key, blob] of pics) if (used.has(key) && !await getPhoto(key).catch(() => null)) await putPhoto(key, blob).then(() => fresh.push(key), () => { lost = true; });
+    if (store('records', [...all.values()])) {
+      if (count || fresh.length) await autoBackup(...fresh);
+      tell(`${count} new or newer ${count === 1 ? 'record' : 'records'} added${fresh.length ? `, with ${fresh.length} ${fresh.length === 1 ? 'photo' : 'photos'}` : ''}.${lost ? ' Some photos did not fit on this device.' : ''}`);
+    }
     listRecords();
     listRecent();
-  } catch { $('backupState').textContent = 'That file is not a Jyotish Khata backup. Nothing was changed.'; }
+    drawPhoto();
+  } catch { tell('That file is not a Jyotish Khata backup. Nothing was changed.'); }
   e.target.value = '';
 };
 
@@ -656,5 +758,6 @@ setActive('name', false);
 }
 listRecent();
 listPrinters();
+tidyPhotos().catch(() => {});
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js').catch(() => {});
