@@ -77,7 +77,7 @@
   <p class="note" id="backupState" role="status"></p>
   <ul id="records"></ul>
   <p class="note">Records stay on this device. To move them to another phone or computer, download a backup here and add it there. Speech is turned into text by your browser's online service (Google or Microsoft), so voice needs internet; typing and printing do not.</p>
-  <p class="note">Version 24 December 2026, with client photos</p>
+  <p class="note">Version 24 December 2026, with passport photos</p>
 </main>
 
 <dialog id="pdfDialog" aria-labelledby="pdfTitle">
@@ -90,8 +90,14 @@
 
 <dialog id="photoDialog" aria-labelledby="photoTitle">
   <h2 id="photoTitle">Client photo <span lang="bn">ছবি</span></h2>
-  <img id="photoBig" alt="Client photo" hidden>
-  <div class="actions"><button id="cameraBtn" class="primary">Take a photo <span lang="bn">ছবি তুলুন</span></button><button id="choosePhoto">Upload a photo <span lang="bn">বাছুন</span></button><button id="removePhoto">Remove</button></div>
+  <div id="frame" hidden>
+    <p>Move the photo so the whole face is inside the oval. <span lang="bn">পুরো মুখ যেন গোল দাগের ভিতরে থাকে।</span></p>
+    <div class="cropbox"><canvas id="crop" width="560" height="720" tabindex="0" role="img" aria-label="Passport frame. Drag the photo, or use the arrow keys."></canvas><svg viewBox="0 0 350 450" aria-hidden="true"><ellipse cx="175" cy="195" rx="98" ry="132"/></svg></div>
+    <label class="zoom"><span>Zoom</span><input id="zoom" type="range" min="1" max="4" step="0.02" value="1"></label>
+    <div class="actions"><button id="usePhoto" class="primary">Use this photo <span lang="bn">এই ছবি রাখুন</span></button></div>
+  </div>
+  <div id="photoNow"><img id="photoBig" alt="Client photo" hidden>
+  <div class="actions"><button id="cameraBtn" class="primary">Take a photo <span lang="bn">ছবি তুলুন</span></button><button id="choosePhoto">Upload a photo <span lang="bn">বাছুন</span></button><button id="removePhoto">Remove</button></div></div>
   <p id="photoNote" role="status"></p>
   <form method="dialog" class="actions"><button>Close</button></form>
 </dialog>

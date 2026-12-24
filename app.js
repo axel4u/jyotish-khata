@@ -178,30 +178,54 @@ $('photoBtn').onclick = () => {
 $('cameraBtn').onclick = () => $('photoCamera').click();
 $('choosePhoto').onclick = () => $('photoFile').click();
 $('removePhoto').onclick = () => { remember(); delete rec.photo; changed(); $('photoDialog').close(); say('Photo removed. Press Undo to bring it back.'); };
+const photoFail = text => { $('photoNote').textContent = text; say(text, true); };
+/* Every photo is framed at passport size, 35 x 45 mm, before it is kept. */
+const crop = $('crop'), pen = crop.getContext('2d');
+let pic = null, mid = [0, 0], picFor = '';
 $('photoFile').onchange = $('photoCamera').onchange = async e => {
   const file = e.target.files[0], id = rec.id;
   e.target.value = '';
   if (!file) return;
-  const fail = text => { $('photoNote').textContent = text; say(text, true); };
-  let blob;
-  try { blob = await shrink(file); } catch { return fail('That file could not be opened as a photo. Use a JPG or PNG picture.'); }
-  const key = crypto.randomUUID();
-  try { await putPhoto(key, blob); } catch { return fail('This device could not keep the photo. Its storage is full or blocked.'); }
-  if (rec.id !== id) return; // another client was opened meanwhile
+  stopListening();
+  let next;
+  try { next = await createImageBitmap(file); } catch { return photoFail('That file could not be opened as a photo. Use a JPG or PNG picture.'); }
+  if (rec.id !== id) return next.close(); // another client was opened meanwhile
+  pic?.close();
+  pic = next; picFor = id;
+  $('zoom').value = 1;
+  // In a tall photo the face is usually above the middle.
+  mid = [pic.width / 2, pic.height * (pic.height * 35 > pic.width * 45 ? .42 : .5)];
+  $('photoNote').textContent = '';
+  framing(true);
+  drawCrop();
+  if (!$('photoDialog').open) $('photoDialog').showModal();
+};
+function framing(on) { $('frame').hidden = !on; $('photoNow').hidden = on; }
+const cropScale = () => Math.min(pic.width / crop.width, pic.height / crop.height) / $('zoom').value;
+function drawCrop() {
+  const k = cropScale(), w = crop.width * k, h = crop.height * k;
+  mid = [Math.min(Math.max(mid[0], w / 2), pic.width - w / 2), Math.min(Math.max(mid[1], h / 2), pic.height - h / 2)];
+  pen.fillStyle = '#fff'; pen.fillRect(0, 0, crop.width, crop.height);
+  pen.drawImage(pic, mid[0] - w / 2, mid[1] - h / 2, w, h, 0, 0, crop.width, crop.height);
+}
+function moveCrop(dx, dy) { const k = cropScale() * crop.width / crop.clientWidth; mid = [mid[0] - dx * k, mid[1] - dy * k]; drawCrop(); }
+$('zoom').oninput = drawCrop;
+let grip = null;
+crop.onpointerdown = e => { crop.setPointerCapture(e.pointerId); grip = e; };
+crop.onpointermove = e => { if (grip?.pointerId === e.pointerId) { moveCrop(e.clientX - grip.clientX, e.clientY - grip.clientY); grip = e; } };
+crop.onpointerup = crop.onpointercancel = () => { grip = null; };
+crop.onkeydown = e => { const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (step) { e.preventDefault(); moveCrop(...step); } };
+$('photoDialog').onclose = () => { framing(false); pic?.close(); pic = null; };
+$('usePhoto').onclick = async () => {
+  const blob = await new Promise(done => crop.toBlob(done, 'image/jpeg', .85)), key = crypto.randomUUID();
+  try { await putPhoto(key, blob); } catch { return photoFail('This device could not keep the photo. Its storage is full or blocked.'); }
+  if (rec.id !== picFor) return;
   remember();
   rec.photo = key;
   changed();
   $('photoDialog').close();
   say('Photo added. ছবি যোগ হয়েছে।');
 };
-/** Phone photos are several MB; this keeps about 60 KB, enough to know the face. */
-async function shrink(file) {
-  const pic = await createImageBitmap(file), k = Math.min(1, 640 / Math.max(pic.width, pic.height));
-  const c = el('canvas', { width: Math.max(1, Math.round(pic.width * k)), height: Math.max(1, Math.round(pic.height * k)) }), g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(pic, 0, 0, c.width, c.height);
-  return new Promise((done, bad) => c.toBlob(b => b ? done(b) : bad(), 'image/jpeg', .82));
-}
 async function drawPhoto() {
   const key = rec.photo, url = key ? await photoUrl(key) : '';
   if (rec.photo !== key) return;
