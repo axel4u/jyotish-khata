@@ -760,4 +760,9 @@ listRecent();
 listPrinters();
 tidyPhotos().catch(() => {});
 navigator.storage?.persist?.();
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+// A new version shows itself: phones keep the app open for days, so look again whenever it comes back to the front.
+if (navigator.serviceWorker) {
+  const updating = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !listening && !printing && !document.querySelector('dialog[open]')) location.reload(); }); // the draft is already stored
+  navigator.serviceWorker.register('sw.js').then(r => addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
