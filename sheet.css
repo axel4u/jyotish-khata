@@ -1,0 +1,28 @@
+/* The printed pad. Used by the live preview, the printer and the PDF copy. */
+.sheet, .sheet * { box-sizing: border-box; margin: 0; }
+.sheet { width: 198mm; min-height: 284mm; display: flex; flex-direction: column; background: #fbf9f6; color: #17246b;
+  font: 13pt/1.45 "Nirmala UI", "Noto Sans Bengali", "Bangla Sangam MN", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet .band { display: grid; grid-template-columns: minmax(0, 1fr) 35mm minmax(0, 1fr); gap: 2.5mm; align-items: center; padding: 4mm 4mm 9mm; border-bottom: 1.6mm solid #c9252b;
+  background: radial-gradient(ellipse 62% 90% at 50% 45%, #f6ea2a, #c9b526 55%, #4d4313 90%, #221d1a); text-align: center; }
+.sheet .pill { border-radius: 5mm; background: #1c3a94; color: #fff; font-weight: 600; font-size: 12.5pt; padding: .8mm 3mm; white-space: nowrap; }
+.sheet .pill.red { background: #c9252b; font-size: 10pt; line-height: 1.35; }
+.sheet .who { font-size: 33pt; line-height: 1.35; font-weight: 700; color: #b3126f; paint-order: stroke; -webkit-text-stroke: 1.4mm #fff; white-space: nowrap; }
+.sheet .contact { font-weight: 700; font-size: 10.5pt; line-height: 1.45; color: #5a0f4a; background: #fbf6cfd9; border-radius: 2mm; margin-top: 1mm; padding: .5mm 0; }
+.sheet .contact .hours { color: #0b5a3c; font-size: 8.8pt; white-space: nowrap; }
+.sheet .emblem { width: 35mm; height: 35mm; display: block; }
+.sheet .skills { align-self: center; margin-top: -7.6mm; }
+.sheet .cure { text-align: center; color: #5a1f3c; font-weight: 600; font-size: 11.5pt; padding: 2mm 0 1mm; }
+.sheet .facts { display: grid; grid-template-columns: 1fr 1.02fr 1.28fr; gap: 1mm 3mm; font-size: 12pt; margin: 0 3mm; padding: 2.5mm 3mm; background: #f8dc94; border-radius: 2mm; }
+.sheet b { font-weight: 600; color: #a3251b; }
+.sheet .facts > div, .sheet .remedy p, .sheet .dasha p { overflow-wrap: anywhere; }
+.sheet .mid { display: grid; grid-template-columns: 92mm 1fr; gap: 12mm; padding: 8mm 8mm 0; }
+.sheet .chart { width: 92mm; height: 92mm; display: block; }
+.chart .ln { fill: none; stroke: #b03a22; stroke-width: 2.4; }
+.chart .lb { fill: #a3251b; font-weight: 600; text-anchor: middle; }
+.chart .pl { fill: #17246b; font-weight: 600; text-anchor: middle; }
+.sheet .dasha { margin-top: 6mm; }
+.sheet p { white-space: pre-wrap; }
+.sheet .remedy { padding: 9mm 10mm; flex: 1; }
+.sheet .remedy p { margin-top: 1mm; }
+.sheet .foot { background: #0f8a4b; color: #fff; font-weight: 600; font-size: 9.6pt; padding: 2mm 1mm; white-space: nowrap; text-align: center; }
+@page { size: A4; margin: 6mm; }

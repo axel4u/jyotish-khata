@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Jyotish Khata</title>
+<meta name="theme-color" content="#101b45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="sheet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="side">
+  <h1><img src="icon-192.png" alt="" width="44" height="44"><span><b lang="bn">জ্যোতিষ খাতা</b><small>Jyotish Khata</small></span></h1>
+  <nav aria-label="Main">
+    <button id="tabForm" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9.5 12.5h6M9.5 16.5h6"/></svg>Form <span lang="bn">ফর্ম</span></button>
+    <button id="tabRecords"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg>Records <span lang="bn">খাতা</span></button>
+  </nav>
+  <section class="recent" aria-labelledby="recentTitle">
+    <h2 id="recentTitle">Recent clients</h2>
+    <ul id="recent"></ul>
+  </section>
+  <p id="today" lang="bn"></p>
+</header>
+
+<main id="formView">
+  <div class="col" id="col">
+    <div class="bar">
+      <p id="status"></p><p id="progress"></p>
+      <button id="pageBtn" class="quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></svg>Page</button>
+      <button id="undoBtn" class="quiet" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></svg><span class="word">Undo</span> <span lang="bn" class="opt">ফেরাও</span></button>
+      <button id="newBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New <span class="word">form</span> <span lang="bn" class="opt">নতুন</span></button>
+    </div>
+    <form id="form" autocomplete="off" novalidate></form>
+  </div>
+
+  <section class="console" aria-label="Voice">
+    <button id="mic" aria-pressed="false" title="Speak or stop (F2)">
+      <svg id="dial" viewBox="0 0 80 80" aria-hidden="true"><g id="segments"></g><g class="glyph"><rect x="34" y="22" width="12" height="21" rx="6"/><path d="M28 38a12 12 0 0 0 24 0M40 50v7M34 57h12"/></g></svg>
+      <span id="micText">Speak</span>
+    </button>
+    <div class="talk"><p id="prompt"></p><p id="heard" role="status" aria-live="polite"></p></div>
+    <div class="extras">
+      <div class="lang" role="group" aria-label="Voice language">
+        <button data-lang="bn-IN" lang="bn">বাংলা</button><button data-lang="en-IN">English</button>
+      </div>
+      <button id="helpBtn">What can I say?</button>
+    </div>
+  </section>
+
+  <aside class="output" aria-label="Page to be printed">
+    <div class="tools">
+      <label class="printer" id="printerBox" hidden><span class="sr">Printer</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg><select id="printer" title="Printer"></select>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></label>
+      <button id="printBtn" class="primary">Print <span lang="bn">প্রিন্ট</span></button>
+      <button id="saveBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Save <span lang="bn" class="opt">সেভ</span></button>
+      <button id="pdfBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3 11l6 2.5L12 20zM20 4 9 13.5"/></svg>Send PDF</button>
+    </div>
+    <div class="preview" id="preview"><button id="closePage">Back to form <span lang="bn">ফর্মে ফিরুন</span></button><div id="sheet" class="sheet" lang="bn"></div></div>
+  </aside>
+</main>
+
+<main id="recordsView" hidden>
+  <div class="head">
+    <h2>Records <span lang="bn">খাতা</span></h2><p id="count"></p>
+    <button id="backupBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>Download backup</button>
+    <label class="btn" tabindex="0" role="button" id="restoreLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9 12 4.5 16.5 9M5 20h14"/></svg>Add from backup<input id="restore" type="file" accept=".json,application/json" hidden></label>
+  </div>
+  <button id="installBtn" class="primary" hidden>Put the app on this phone <span lang="bn">ফোনে রাখুন</span></button>
+  <div class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="Search name, place or date" aria-label="Search records"></div>
+  <p class="note" id="backupState" role="status"></p>
+  <ul id="records"></ul>
+  <p class="note">Records stay on this device. To move them to another phone or computer, download a backup here and add it there. Speech is turned into text by your browser's online service (Google or Microsoft), so voice needs internet; typing and printing do not.</p>
+</main>
+
+<dialog id="pdfDialog" aria-labelledby="pdfTitle">
+  <h2 id="pdfTitle">PDF ready <span lang="bn">পিডিএফ তৈরি</span></h2>
+  <p id="pdfName"></p>
+  <p class="note" id="pdfHelp"></p>
+  <p id="pdfNote" role="status"></p>
+  <form method="dialog" class="actions"><button>Close</button><button type="button" id="showBtn">Show in folder</button><button type="button" id="shareBtn" class="primary">Share <span lang="bn">পাঠান</span></button></form>
+</dialog>
+
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+  <h2 id="deleteTitle"></h2>
+  <p>The record is removed from this device and this cannot be undone. PDF copies already made stay in the folder.</p>
+  <form method="dialog" class="actions"><button value="">Keep it</button><button value="yes" class="danger">Delete record</button></form>
+</dialog>
+
+<dialog id="helpDialog" class="wide" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">What can I say? <span lang="bn">কী বলব?</span></h2>
+  <p>Say a field name, then its value, in any order. Without a field name, your words go into the highlighted field.</p>
+  <ul class="says">
+    <li lang="bn">নাম রাহুল সেন, জন্ম তারিখ ১৭ই আগস্ট ১৯৮৭, সময় সকাল এগারোটা পঞ্চাশ</li>
+    <li>Name Rahul Sen, date of birth 17 August 1987, time 11:50 AM</li>
+    <li lang="bn">মেষ রাশিতে বৃহস্পতি এক, কর্কট রাশিতে বুধ নয় শুক্র নয়</li>
+  </ul>
+  <p>Say these on their own, after a short pause:</p>
+  <dl>
+    <dt>Print <span lang="bn">প্রিন্ট করো</span></dt><dd>Saves and prints</dd>
+    <dt>Save <span lang="bn">সেভ করো</span></dt><dd>Saves without printing</dd>
+    <dt>PDF <span lang="bn">পিডিএফ</span></dt><dd>Makes a PDF you can send</dd>
+    <dt>New form <span lang="bn">নতুন ফর্ম</span></dt><dd>Saves this one, starts another</dd>
+    <dt>Next <span lang="bn">পরের</span> / Back <span lang="bn">আগের</span></dt><dd>Moves between fields</dd>
+    <dt>Clear <span lang="bn">মুছে দাও</span></dt><dd>Empties the highlighted field</dd>
+    <dt>Undo <span lang="bn">ফেরাও</span></dt><dd>Takes back the last thing you said</dd>
+    <dt>New line <span lang="bn">নতুন লাইন</span></dt><dd>Starts a line in dasha or remedy</dd>
+    <dt>English <span lang="bn">ইংরেজি</span> / Bengali <span lang="bn">বাংলা</span></dt><dd>Changes the voice language</dd>
+    <dt>Stop <span lang="bn">থামো</span></dt><dd>Turns the microphone off</dd>
+  </dl>
+  <p class="note">On a keyboard: F2 speaks or stops, Ctrl+S saves, Ctrl+P prints.</p>
+  <form method="dialog" class="actions"><button class="primary">Got it</button></form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
